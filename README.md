@@ -183,11 +183,16 @@ docker compose exec flexmeasures flexmeasures add toy-account
 
 Install the test requirements plus the integration requirements from the
 manifest (tests must run against the exact versions Home Assistant installs
-for users; `tests/test_manifest.py` guards this):
+for users; `tests/test_manifest.py` guards this). As Home Assistant does, use
+[uv](https://docs.astral.sh/uv/) and apply the constraints file that ships with
+Home Assistant:
 
 ```
-pip install -r requirements.test.txt
-pip install $(python3 -c "import json; print(' '.join(json.load(open('custom_components/flexmeasures_hacs/manifest.json'))['requirements']))")
+uv venv --python 3.14
+source .venv/bin/activate
+uv pip install -r requirements.test.txt
+constraints=$(python -c "import importlib.util, pathlib; print(pathlib.Path(importlib.util.find_spec('homeassistant').origin).parent / 'package_constraints.txt')")
+uv pip install --constraint "$constraints" -r requirements.test.txt $(python -c "import json; print(' '.join(json.load(open('custom_components/flexmeasures_hacs/manifest.json'))['requirements']))")
 pytest
 ```
 
