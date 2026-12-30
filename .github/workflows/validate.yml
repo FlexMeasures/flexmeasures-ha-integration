@@ -72,8 +72,15 @@ jobs:
       - name: Install integration requirements from the manifest
         # Tests must run against the exact versions Home Assistant installs for
         # users. tests/test_manifest.py guards that this step stays in sync.
+        #
+        # Like Home Assistant itself, apply the constraints file that ships with it.
+        # Listing requirements.test.txt again also moves the packages installed above
+        # to the versions this Home Assistant release was made for:
+        # some of them (such as habluetooth) are not pinned by their dependents,
+        # so a new release could otherwise break the test fixtures overnight.
         run: |
-          uv pip install $(python -c "import json; print(' '.join(json.load(open('custom_components/flexmeasures_hacs/manifest.json'))['requirements']))")
+          constraints=$(python -c "import importlib.util, pathlib; print(pathlib.Path(importlib.util.find_spec('homeassistant').origin).parent / 'package_constraints.txt')")
+          uv pip install --constraint "$constraints" -r requirements.test.txt $(python -c "import json; print(' '.join(json.load(open('custom_components/flexmeasures_hacs/manifest.json'))['requirements']))")
 
       - name: Run all tests except those marked to be skipped by GitHub AND record coverage
         run: pytest
